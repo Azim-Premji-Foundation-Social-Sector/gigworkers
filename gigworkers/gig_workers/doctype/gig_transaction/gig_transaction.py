@@ -6,6 +6,7 @@ import hmac
 import secrets
 import frappe
 from frappe.model.document import Document
+from frappe.rate_limiter import rate_limit
 from frappe.utils import now, today, getdate, now_datetime, add_to_date, get_datetime
 
 # ── Status transition rules ────────────────────────────────────────────────────
@@ -25,6 +26,7 @@ OTP_VERIFY_RATE_LIMIT       = 10   # verify attempts allowed per transaction per
 OTP_VERIFY_RATE_WINDOW_SECONDS = 1800  # 30 minutes
 OTP_RESEND_RATE_LIMIT       = 3    # resends allowed per transaction per window
 OTP_RESEND_RATE_WINDOW_SECONDS = 3600  # 1 hour
+OTP_RESEND_IP_RATE_LIMIT    = 20   # resends allowed per IP per window (all transactions)
 
 
 def _rate_limit_key(prefix, transaction_name):
@@ -124,10 +126,6 @@ def send_confirmation_email(transaction_name, email, otp_code, confirmed_at):
         f"{base_url}/api/method/gigworkers.gig_workers.doctype.gig_transaction"
         f".gig_transaction.serve_confirmation_page?transaction_name={encoded_tx}"
     )
-    resend_link = (
-        f"{base_url}/api/method/gigworkers.gig_workers.doctype.gig_transaction"
-        f".gig_transaction.resend_otp?transaction_name={encoded_tx}"
-    )
 
     subject = "Action Required: Confirm your Gig Transaction"
     message = f"""
@@ -144,7 +142,7 @@ def send_confirmation_email(transaction_name, email, otp_code, confirmed_at):
             Confirm Transaction
         </a>
     </div>
-    <p>OTP expired? <a href="{resend_link}">Request a new OTP</a></p>
+    <p>OTP expired? Open the confirmation page above and use "Request a new OTP".</p>
     <p>If the button doesn't work: <a href="{magic_link}">{magic_link}</a></p>
     <p>Thank you,<br>Gig Workers Team</p>
     """
@@ -448,16 +446,16 @@ class GigTransaction(Document):
 
 # ── Public API: register transaction ──────────────────────────────────────────
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def register_gig_transaction(
-    gig_worker_id,
-    aggregator_id,
-    service_id,
-    amount,
-    role=None,
-    date=None,
-    trust_level="High",
-    external_transaction_id=None,
+    gig_worker_id: str,
+    aggregator_id: str,
+    service_id: str,
+    amount: float,
+    role: str | None = None,
+    date: str | None = None,
+    trust_level: str = "High",
+    external_transaction_id: str | None = None,
 ):
     if frappe.session.user != "Administrator":
         caller_agg = frappe.db.get_value("Aggregator", {"email": frappe.session.user}, "name")
@@ -522,8 +520,11 @@ def register_gig_transaction(
 
 # ── Resend OTP (guest-accessible via magic link page) ─────────────────────────
 
-@frappe.whitelist(allow_guest=True)
-def resend_otp(transaction_name):
+# Public on purpose: gig workers confirm from an emailed link without logging in.
+# Guarded by a per-transaction limit and cooldown below, plus a per-IP limit here.
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=OTP_RESEND_IP_RATE_LIMIT, seconds=OTP_RESEND_RATE_WINDOW_SECONDS)
+def resend_otp(transaction_name: str):
     doc = frappe.get_doc("Gig Transaction", transaction_name)
 
     if doc.trust_level != "Low":
@@ -578,7 +579,7 @@ def _assert_can_manage_transaction(doc):
         )
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def confirm_transaction(transaction_name):
     doc = frappe.get_doc("Gig Transaction", transaction_name)
     _assert_can_manage_transaction(doc)
@@ -613,7 +614,7 @@ def confirm_transaction(transaction_name):
 
 # ── Verify OTP ─────────────────────────────────────────────────────────────────
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True, methods=["POST"])
 def verify_otp(transaction_name, otp):
     doc      = frappe.get_doc("Gig Transaction", transaction_name)
     otp_hash = _hash_otp(otp)
@@ -808,7 +809,7 @@ def get_max_adjustment_attempts_setting():
     return _get_max_adjustment_attempts()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_max_adjustment_attempts_setting(value):
     """Persist max_adjustment_attempts for System Managers."""
     frappe.only_for("System Manager")

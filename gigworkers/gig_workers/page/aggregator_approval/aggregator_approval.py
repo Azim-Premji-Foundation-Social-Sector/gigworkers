@@ -10,8 +10,8 @@ def get_auto_approve_days():
     return frappe.db.get_single_value("Gig Worker Settings", "auto_approve_days") or 0
 
 
-@frappe.whitelist()
-def set_auto_approve_days(days):
+@frappe.whitelist(methods=["POST"])
+def set_auto_approve_days(days: int):
     """Update the number of days after which a Submitted application auto-approves."""
     frappe.only_for("System Manager")
 
@@ -102,7 +102,7 @@ def get_pending_aggregators(status_filter=None):
     return rows
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_aggregator_status(aggregator_id, new_status, clarification_comments=None):
     """Update status of a single aggregator. For Pending with Clarification, comments are mandatory."""
     frappe.only_for("System Manager")
@@ -124,7 +124,7 @@ def update_aggregator_status(aggregator_id, new_status, clarification_comments=N
     return {"message": f"{aggregator_id} updated to {new_status}"}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def bulk_update_status(aggregator_ids, new_status, clarification_comments=None):
     """Bulk update status for a list of aggregators."""
     frappe.only_for("System Manager")

@@ -1,4 +1,4 @@
-"""Run with: cd /home/nishanth/gigworker_V16 && bench --site gigworker.local execute generate_sample_cert.generate"""
+"""Dev helper. Run with: bench --site <site> execute gigworkers.generate_sample_cert.generate"""
 
 import hashlib
 from datetime import datetime
@@ -242,9 +242,10 @@ def generate():
         "page-size": "A4",
     })
 
-    output_path = "/home/nishanth/gigworker_V16/sites/gigworker.local/public/files/Sample_Registration_Certificate.pdf"
+    # Fixed file name inside this site's public files folder (no user input in the path).
+    output_path = frappe.get_site_path("public", "files", "Sample_Registration_Certificate.pdf")
     with open(output_path, "wb") as f:
         f.write(pdf_bytes)
 
     print(f"PDF saved to: {output_path}")
-    print(f"View at: http://gigworker.local:8003/files/Sample_Registration_Certificate.pdf")
+    print(f"View at: {frappe.utils.get_url()}/files/Sample_Registration_Certificate.pdf")

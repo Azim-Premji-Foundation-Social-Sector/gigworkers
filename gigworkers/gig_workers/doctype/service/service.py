@@ -95,9 +95,9 @@ def _compute_status(start_date, end_date):
 	return "Active"
 
 
-@frappe.whitelist()
-def update_rate(docname, close_current_on, new_welfare_percentage,
-				new_welfare_cap, new_start_date, new_end_date=None):
+@frappe.whitelist(methods=["POST"])
+def update_rate(docname: str, close_current_on: str, new_welfare_percentage: float,
+				new_welfare_cap: float, new_start_date: str, new_end_date: str | None = None):
 
 	doc = frappe.get_doc("Service", docname)
 	if not frappe.has_permission("Service", "write", doc):

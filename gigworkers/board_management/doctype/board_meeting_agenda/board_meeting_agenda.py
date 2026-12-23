@@ -16,7 +16,7 @@ class BoardMeetingAgenda(Document):
 
 
 @frappe.whitelist()
-def make_meeting_minutes(source_name, target_doc=None):
+def make_meeting_minutes(source_name: str, target_doc: str | dict | None = None):
 	agenda = frappe.get_doc("Board Meeting Agenda", source_name)
 	frappe.has_permission("Board Meeting Agenda", "read", agenda, throw=True)
 

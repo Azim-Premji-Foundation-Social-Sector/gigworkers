@@ -151,7 +151,9 @@ class WelfareFeeInvoice(Document):
 # ============================================================================
 
 @frappe.whitelist()
-def fetch_pending_welfare_fees(aggregator, quarter, year, from_date, to_date):
+def fetch_pending_welfare_fees(
+	aggregator: str, quarter: str, year: str | int, from_date: str, to_date: str
+):
 	"""
 	Fetch all pending welfare fee payments for an aggregator in a given quarter.
 	This is called when user clicks "Fetch Pending Welfare Fees" button.

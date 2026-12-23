@@ -52,7 +52,19 @@ def _get_required_fields():
 
 def process_gig_worker_import(import_id, file_url, skip_duplicates=1, skip_email=1,
 								created_by_aggregator=None, user="Administrator"):
+	# Run as the uploader so their permissions apply, then switch back so
+	# nothing else in this worker process keeps their identity.
+	original_user = frappe.session.user
 	frappe.set_user(user)
+	try:
+		_process_gig_worker_import(import_id, file_url, skip_duplicates, skip_email,
+								created_by_aggregator, user)
+	finally:
+		frappe.set_user(original_user)
+
+
+def _process_gig_worker_import(import_id, file_url, skip_duplicates, skip_email,
+								created_by_aggregator, user):
 	_update_progress(import_id, status="Running")
 
 	file_name = frappe.db.get_value("File", {"file_url": file_url}, "file_name") or file_url.split("/")[-1]
