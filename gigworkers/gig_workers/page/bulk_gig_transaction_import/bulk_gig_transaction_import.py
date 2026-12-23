@@ -39,7 +39,7 @@ def get_importable_fields():
 
 
 @frappe.whitelist()
-def get_import_template(fields=None):
+def get_import_template(fields: str | list | None = None):
 	"""Return CSV template as a downloadable response.
 
 	`fields` is an optional JSON-encoded list of fieldnames chosen by the
@@ -89,8 +89,8 @@ def get_service_reference():
 	""", as_dict=True)
 
 
-@frappe.whitelist()
-def start_import(file_url, default_aggregator=None):
+@frappe.whitelist(methods=["POST"])
+def start_import(file_url: str, default_aggregator: str | None = None):
 	frappe.only_for(["System Manager", "Aggregator"])
 
 	if "System Manager" not in frappe.get_roles():

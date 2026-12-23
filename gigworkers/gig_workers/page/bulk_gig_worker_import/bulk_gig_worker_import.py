@@ -61,7 +61,7 @@ def get_importable_fields():
 
 
 @frappe.whitelist()
-def get_import_template(fields=None):
+def get_import_template(fields: str | list | None = None):
 	"""Return CSV template as a downloadable response.
 
 	`fields` is an optional JSON-encoded list of fieldnames chosen by the
@@ -93,8 +93,8 @@ def get_import_template(fields=None):
 	frappe.response["content_type"] = "text/csv"
 
 
-@frappe.whitelist()
-def start_import(file_url, created_by_aggregator=None):
+@frappe.whitelist(methods=["POST"])
+def start_import(file_url: str, created_by_aggregator: str | None = None):
 	"""Enqueue a background job to process the uploaded CSV/XLSX file."""
 	frappe.only_for(["System Manager", "Aggregator"])
 

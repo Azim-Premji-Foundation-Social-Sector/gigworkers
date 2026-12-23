@@ -603,7 +603,7 @@ def _agg_names():
 
 # ── meta ─────────────────────────────────────────────────────────────────
 @frappe.whitelist()
-def get_meta(view="admin", subject=None):
+def get_meta(view: str = "admin", subject: str | None = None):
 	scope = _scope(view, subject)
 	cfg = VIEWS[view]
 	labels = cfg["labels"]

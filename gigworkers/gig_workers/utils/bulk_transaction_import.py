@@ -46,7 +46,19 @@ def _get_required_fields(default_aggregator=None):
 def process_gig_transaction_import(import_id, file_url, skip_duplicates=1,
 									default_aggregator=None, default_trust_level="High",
 									user="Administrator"):
+	# Run as the uploader so their permissions apply, then switch back so
+	# nothing else in this worker process keeps their identity.
+	original_user = frappe.session.user
 	frappe.set_user(user)
+	try:
+		_process_gig_transaction_import(import_id, file_url, skip_duplicates,
+										default_aggregator, default_trust_level, user)
+	finally:
+		frappe.set_user(original_user)
+
+
+def _process_gig_transaction_import(import_id, file_url, skip_duplicates,
+									default_aggregator, default_trust_level, user):
 	_update_progress(import_id, status="Running")
 
 	file_name = frappe.db.get_value("File", {"file_url": file_url}, "file_name") or file_url.split("/")[-1]

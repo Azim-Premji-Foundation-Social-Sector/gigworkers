@@ -168,7 +168,7 @@ def get_list_summary():
 
 
 @frappe.whitelist()
-def get_list_breakdown(metric):
+def get_list_breakdown(metric: str):
 	"""Transaction-level breakdown for drill-down from the list view summary cards.
 	Scoped by the same role-based rules as get_list_summary — an Aggregator or Gig
 	Worker must only see their own ledger entries, never the platform-wide detail.
